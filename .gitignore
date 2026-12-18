@@ -22,3 +22,7 @@ data/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Postman local files
+.postman/
+postman/
