@@ -59,42 +59,42 @@ def fetch_page(session: requests.Session, url: str, params: dict | None, setting
 
 
 def fetch_all(settings: Settings, since_date: str | None = None) -> Iterator[dict]:
-    """Yield every raw record across all pages.
+    """ Yields records one page at a time so memory use stays flat regardless of result size."""
 
-    Why a generator? Think about memory if this ever returns 50,000 records.
-    """
-    # TODO: loop over pages until there is no next page; log page counts and totals
+    with requests.Session() as session:
+        url = settings.base_url
+        params = build_params(settings, since_date)
+        page = 0
+        record_count = 0
 
-    session = requests.Session()
+        while url:
+            page += 1
 
-    url = settings.base_url
-    params = build_params(settings, since_date)
-    page = 0
+            resp = fetch_page(session, url, params, settings)
 
-    while url:
-        page += 1
-        resp = fetch_page(session, url, params, settings)
+            # Handle 404; No matches means no records, and stop.
 
-        # Handle 404; No matches means no records, and stop.
+            if resp.status_code == 404:
+                logger.info("No matching records (404), stopping")
+                return
 
-        if resp.status_code == 404:
-            logger.info("No matching records (404), stopping")
-            return
-
-        # Anything else that isn't 200 should raise an error. 
-        resp.raise_for_status()
+            # Anything else that isn't 200 should raise an error. 
+            resp.raise_for_status()
 
 
-        records = resp.json()["results"]
-        logger.info("Page %s: %s records", page, len(records))
+            records = resp.json()["results"]
+            logger.info("Page %s: %s records", page, len(records))
+            record_count += len(records)
 
-        for record in records:
-            yield record
+            for record in records:
+                yield record
 
-        # 3. Get the next URL from resp.links. If there's no "next", url should become None.
-        url = resp.links.get("next", {}).get("url")
-        
-        # 4. The next URL already includes the query params. What should `params` become?
-        if settings.api_key:
-            params = {"api_key": settings.api_key}
+            # Get the next URL from resp.links. If there's no "next", url should become None.
+            url = resp.links.get("next", {}).get("url")
+            
+            # The next URL already includes the query params; only resend the key
+            params = {"api_key": settings.api_key} if settings.api_key else None
+
+        logger.info("Fetched %s records across %s pages", record_count, page)
+
 
