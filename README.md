@@ -1,6 +1,6 @@
 # Medical Device Recalls Pipeline
 
-> One-sentence pitch (write your own): e.g. "A scheduled pipeline that tracks FDA medical device recalls so a hospital supply chain team can flag affected products."
+A scheduled pipeline that tracks FDA medical device recalls so a hospital supply chain team can flag affected products.
 
 ## Why this project
 <!-- 2–3 sentences: the problem, who'd use it, and what it demonstrates. -->
@@ -29,12 +29,15 @@ pytest
 ```
 
 ## Design decisions
-<!-- This is the section interviewers read. Fill it in as you go. -->
+
 - **Retries:** what you retry, what you don't, and why
 - **Pagination:** how you walk the full result set
+    follow the Link header (cursor-based) because skip caps out around 26K records and gets slower the deeper it goes; stop when there's no Link header.
 - **Incremental loads:** how the high-water mark works
 - **Idempotency:** why re-running the job doesn't create duplicates
 - **Failure handling & alerting:** what happens when something breaks
+    404 handling: means no matches, so treat it as zero records, not an error.
+- Dates: query with YYYY-MM-DD, parse responses from YYYYMMDD.
 
 ## Roadmap
 - [ ] Phase 1 – Extractor with pagination, retries, logging, validation
