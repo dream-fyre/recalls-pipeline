@@ -14,6 +14,7 @@ Things to figure out (read https://open.fda.gov/apis/ first):
 
 import logging
 from collections.abc import Iterator
+from datetime import date
 
 import requests
 
@@ -22,20 +23,39 @@ from recalls_pipeline.config import Settings
 logger = logging.getLogger(__name__)
 
 
+
 def build_params(settings: Settings, since_date: str | None = None) -> dict:
     """Build the query parameters for the first request.
 
-    since_date: 'YYYYMMDD'. When set, only fetch records with report_date after it.
+    since_date: 'YYYY-MM-DD'. When set, only fetch records with report_date after it.
                 (Not needed until Phase 2, but plan for it now.)
     """
-    # TODO
-    raise NotImplementedError
+
+    today_iso = date.today().isoformat()
+
+    params = {"limit": settings.page_size, "sort": "report_date:desc"}
+
+    if settings.api_key:
+        params["api_key"] = settings.api_key
+
+    if since_date:
+        params["search"] = f"report_date:[{since_date} TO {today_iso}]"
+
+    return params
+    
 
 
 def fetch_page(session: requests.Session, url: str, params: dict | None, settings: Settings) -> requests.Response:
-    """Make ONE HTTP request, with timeout and retry handling. Return the response."""
-    # TODO: timeout, retry on the right failures, log each attempt
-    raise NotImplementedError
+    """Make ONE HTTP request, with timeout. Return the response."""
+    # TODO: timeout, log each attempt
+
+    logger.info("Requesting %s", url)
+    
+    resp = session.get(url, params=params, timeout=settings.request_timeout)
+                       
+    logger.info("Received response with status code %s", resp.status_code)
+    return resp
+    
 
 
 def fetch_all(settings: Settings, since_date: str | None = None) -> Iterator[dict]:
