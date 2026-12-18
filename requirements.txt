@@ -1,0 +1,9 @@
+requests>=2.31
+tenacity>=8.2
+pydantic>=2.5
+python-dotenv>=1.0
+duckdb>=1.0
+
+# dev / test
+pytest>=8.0
+responses>=0.25

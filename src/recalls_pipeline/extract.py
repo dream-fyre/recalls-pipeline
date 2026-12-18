@@ -1,0 +1,47 @@
+"""Phase 1 — Pull recall records from the openFDA API.
+
+This is YOUR code to write. The stubs below are a suggested shape, not a requirement.
+
+Things to figure out (read https://open.fda.gov/apis/ first):
+  - Query parameters: `search`, `limit`, `sort`, and how the API key is passed.
+  - Pagination: `skip` has a ceiling. Read the "Paging" page and look at the `Link`
+    response header (`rel="next"`). Which approach scales to the full dataset?
+  - Status codes: what should happen on 429? On 500/503? On 404 (hint: openFDA
+    returns 404 when a search matches nothing; is that an error for you?)
+  - Retries: which failures are worth retrying, and which should fail fast?
+    The `tenacity` library is in requirements.txt.
+"""
+
+import logging
+from collections.abc import Iterator
+
+import requests
+
+from recalls_pipeline.config import Settings
+
+logger = logging.getLogger(__name__)
+
+
+def build_params(settings: Settings, since_date: str | None = None) -> dict:
+    """Build the query parameters for the first request.
+
+    since_date: 'YYYYMMDD'. When set, only fetch records with report_date after it.
+                (Not needed until Phase 2, but plan for it now.)
+    """
+    # TODO
+    raise NotImplementedError
+
+
+def fetch_page(session: requests.Session, url: str, params: dict | None, settings: Settings) -> requests.Response:
+    """Make ONE HTTP request, with timeout and retry handling. Return the response."""
+    # TODO: timeout, retry on the right failures, log each attempt
+    raise NotImplementedError
+
+
+def fetch_all(settings: Settings, since_date: str | None = None) -> Iterator[dict]:
+    """Yield every raw record across all pages.
+
+    Why a generator? Think about memory if this ever returns 50,000 records.
+    """
+    # TODO: loop over pages until there is no next page; log page counts and totals
+    raise NotImplementedError

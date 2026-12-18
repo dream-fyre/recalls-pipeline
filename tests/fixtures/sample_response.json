@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "disclaimer": "Illustrative fixture for tests. Replace it with a real response you save from the API.",
+    "results": { "skip": 0, "limit": 2, "total": 2 }
+  },
+  "results": [
+    {
+      "recall_number": "Z-0001-2026",
+      "event_id": "90001",
+      "report_date": "20260107",
+      "recall_initiation_date": "20251201",
+      "classification": "Class II",
+      "status": "Ongoing",
+      "recalling_firm": "Example Medical Devices Inc.",
+      "product_description": "Example infusion pump, model X100",
+      "reason_for_recall": "Software issue may cause incorrect flow rate display.",
+      "distribution_pattern": "US Nationwide",
+      "state": "NC",
+      "country": "United States"
+    },
+    {
+      "recall_number": "Z-0002-2026",
+      "report_date": "20260107",
+      "classification": "Class I",
+      "recalling_firm": "Sample Surgical Co.",
+      "product_description": "Example surgical stapler",
+      "reason_for_recall": "Staples may not form correctly."
+    }
+  ]
+}
