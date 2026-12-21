@@ -30,7 +30,17 @@ pytest
 
 ## Design decisions
 
-- **Retries:** what you retry, what you don't, and why
+- **Retries:**
+  - *Retried* (temporary problems): 429 rate limits, 500–504 server errors,
+    timeouts, and connection errors.
+  - *Not retried:* 400 and other 4xx errors mean the request itself is wrong,
+    so the run fails right away. 404 isn't treated as an error, since openFDA
+    returns it when a search has no matches; the run just ends with zero records.
+  - *Backoff:* exponential, starting at 1s and capped at 30s, so short blips
+    resolve quickly without hammering a struggling server.
+  - *Limit:* 4 attempts in total, then the run fails and logs the error.
+  - *Longer outages:* handled by the schedule, not by retries. The next run
+    resumes from the last loaded date (Phase 2).
 - **Pagination:** how you walk the full result set
     follow the Link header (cursor-based) because skip caps out around 26K records and gets slower the deeper it goes; stop when there's no Link header.
 - **Incremental loads:** how the high-water mark works
