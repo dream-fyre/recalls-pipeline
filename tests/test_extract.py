@@ -34,4 +34,4 @@ def test_example_mocked_api_call(sample_payload):
     resp = requests.get(API_URL, params={"limit": 2}, timeout=10)
 
     assert resp.status_code == 200
-    assert len(resp.json()["results"]) == 2
+    assert len(resp.json()["results"]) == len(sample_payload["results"])
