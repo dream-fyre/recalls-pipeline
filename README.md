@@ -1,32 +1,68 @@
 # Medical Device Recalls Pipeline
 
-A scheduled pipeline that tracks FDA medical device recalls so a hospital supply chain team can flag affected products.
+A Python data pipeline that pulls FDA medical device recall data, validates it,
+and loads it incrementally, so a hospital supply chain team can quickly see which
+recalls affect products they stock.
 
 ## Why this project
-<!-- 2–3 sentences: the problem, who'd use it, and what it demonstrates. -->
+I work in healthcare supply chain integration, connecting hospital ERP systems with
+suppliers through EDI. When a device is recalled, hospitals need to find out fast
+whether affected lots are on their shelves. This project builds the data side of that:
+a reliable, scheduled pipeline over the openFDA recall data, designed with the same
+concerns I deal with in production integrations: retries, reprocessing without
+duplicates, and handling bad records without stopping the run.
 
 ## Architecture
-<!-- Add a simple diagram once Phase 2 works. Plain text is fine to start:
 
-openFDA API  -->  extract.py  -->  models.py (validate)  -->  load.py  -->  DuckDB (local) / Snowflake (cloud)
-                                                                    ^
-                                                     scheduler (Lambda / GitHub Actions)
--->
+    openFDA API ──► extract.py ──► models.py ──► load.py ──► DuckDB / Snowflake
+                    (paginate,     (validate,    (incremental,
+                     retry)         clean)        idempotent)
+                                       │
+                                       └──► rejected records logged
+                                            (rejects table in Phase 2)
+
+    Scheduler (GitHub Actions / AWS Lambda) runs the pipeline daily.
+
+**Status:** extract and validate are complete (Phase 1). Loading, scheduling and
+alerting are in progress.
 
 ## Data source
 - openFDA Device Recall Enforcement Reports: `https://api.fda.gov/device/enforcement.json`
-- Updated weekly; date fields come back as `YYYYMMDD` strings.
+- About 40,800 records, updated weekly
+- Results are paginated with a cursor (`Link` header, `rel="next"`); offset paging
+  (`skip`) can't reach records past roughly 26,000
+- Returns 404 when a search matches nothing; the pipeline treats that as zero
+  records, not an error
+- Dates come back as `YYYYMMDD` strings; date searches use `YYYY-MM-DD`
 
 ## Getting started
+Requires Python 3.10+ (developed on 3.12).
+
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install -e .              # makes the recalls_pipeline package importable
-cp .env.example .env          # then add your API key
+pip install -e .
+cp .env.example .env               # then add your free openFDA API key
 python -m recalls_pipeline.main
 pytest
 ```
+
+**Configuration:** settings are read from `.env`. Environment variables already set
+in your shell take priority over `.env` (intentional, so deployed environments can
+override it). If a change to `.env` doesn't seem to apply, open a new terminal or
+`unset` the variable.
+
+## Sample output
+    INFO     | recalls_pipeline | Pipeline run started
+    INFO     | recalls_pipeline | Page size: 1000
+    INFO     | recalls_pipeline.extract | Page 1: 1000 records
+    ...
+    INFO     | recalls_pipeline.extract | Page 41: 821 records
+    INFO     | recalls_pipeline.extract | Fetched 40821 records across 41 pages
+    WARNING  | recalls_pipeline | Rejected record recall_number='' event_id='94520': ('recall_number',): Input should be a valid string
+    INFO     | recalls_pipeline | Fetched 40821, valid 40820, rejected 1
+    INFO     | recalls_pipeline | Pipeline run finished
 
 ## Design decisions
 
@@ -70,7 +106,7 @@ pytest
     FDA assigns one.
 
 ## Roadmap
-- [ ] Phase 1 – Extractor with pagination, retries, logging, validation
+- [x] Phase 1 – Extractor with pagination, retries, logging, validation
 - [ ] Phase 2 – Incremental, idempotent loads into DuckDB
 - [ ] Phase 3 – Tests + GitHub Actions CI
 - [ ] Phase 4 – Snowflake + scheduled cloud runs + failure alerts
