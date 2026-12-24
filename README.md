@@ -48,6 +48,26 @@ pytest
 - **Failure handling & alerting:** what happens when something breaks
     404 handling: means no matches, so treat it as zero records, not an error.
 - Dates: query with YYYY-MM-DD, parse responses from YYYYMMDD.
+- **Validation:** each record is checked against a `Recall` model (pydantic)
+  before loading.
+  - *Required:* `recall_number` (unique ID), `event_id`, `status`,
+    `classification`, `recalling_firm`, `recall_initiation_date`, `report_date`.
+    A field is required only if the record is unusable without it, not just
+    because it's usually filled in.
+  - *Optional:* `product_description`, `reason_for_recall`, `code_info`,
+    `voluntary_mandated`, `distribution_pattern`.
+  - *Product identifier rule:* a record must have `product_description` or
+    `code_info`. A recall that doesn't say what product it covers isn't useful.
+  - *Cleaning:* empty strings are treated as missing; dates are parsed from
+    openFDA's `YYYYMMDD` format.
+  - *Rules based on data profiling:* a full load of 40,821 records was checked
+    for missing values before these rules were set. Example: one Medline
+    recall had no `product_description` but listed every affected lot in
+    `code_info`, so `product_description` was made optional.
+  - *Reject, don't discard:* invalid records are logged with the reason and
+    the run continues. Currently 1 record is rejected: a recall FDA hasn't
+    classified yet, so it has no `recall_number`. It will load normally once
+    FDA assigns one.
 
 ## Roadmap
 - [ ] Phase 1 – Extractor with pagination, retries, logging, validation
